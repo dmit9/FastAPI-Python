@@ -15,8 +15,12 @@ class Base(DeclarativeBase):
 
 class TaskORM(Base):    
     __tablename__ = "tasks"
-    title: Mapped[str]#
+    title: Mapped[str]
     completed: Mapped[bool] = mapped_column(default=False)
+
+class CategoryORM(Base):
+    __tablename__ = "categories"
+    name: Mapped[str]    
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
@@ -57,9 +61,6 @@ class CategoryUpdateSchema(BaseModel):
     name: str | None = None
 
 
-tasks: list[TaskSchema] = []
-categories: list[CategorySchema] = []
-
 def get_db():
     db = SessionLocal()
     try:
@@ -68,7 +69,10 @@ def get_db():
         db.close()
 
 def task_orm_to_model(task_orm: TaskORM) -> TaskSchema:
-    return TaskSchema(id=task_orm.id, title=task_orm.title, completed=task_orm.completed)        
+    return TaskSchema(id=task_orm.id, title=task_orm.title, completed=task_orm.completed)   
+
+def category_orm_to_model(category_orm: CategoryORM) -> CategorySchema:
+    return CategorySchema(id=category_orm.id, name=category_orm.name)     
 
 @app.get("/tasks")
 def read_tasks(db: Session = Depends(get_db)) -> list[TaskSchema]:
@@ -83,47 +87,47 @@ def create_task(payload: TaskCreateSchema, db: Session = Depends(get_db)) -> Tas
     return task_orm_to_model(new_task)
 
 @app.patch("/tasks/{task_id}")
-def update_task(task_id: str, payload: TaskUpdateSchema, db: Session = Depends(get_db)):
-    for task in tasks:
-        if task.id == task_id:
-            if payload.title is not None:
-                task.title = payload.title
-            if payload.completed is not None:
-                task.completed = payload.completed
-            return task
+def update_task(task_id: str, payload: TaskUpdateSchema, db: Session = Depends(get_db)) -> TaskSchema:
+    task_for_update = db.get(TaskORM, task_id)
+    if payload.title:
+        task_for_update.title = payload.title   
+    if payload.completed:
+        task_for_update.completed = payload.completed    
+    db.commit()
+    return task_for_update
 
 @app.delete("/tasks/{task_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_task(task_id: str, db: Session = Depends(get_db)):
-    for task in tasks:
-        if task.id == task_id:
-            tasks.remove(task)
-            return {"message": "Task deleted successfully"}
+    task_for_delete = db.get(TaskORM, task_id)
+    db.delete(task_for_delete)
+    db.commit()
 
 @app.get("/categories")
-def read_categories() -> list[CategorySchema]:
-    return categories        
+def read_categories(db: Session = Depends(get_db)) -> list[CategorySchema]:
+    categories_from_db = db.scalars(select(CategoryORM)).all()
+    return [category_orm_to_model(category) for category in categories_from_db]
 
 @app.post("/categories", status_code=status.HTTP_201_CREATED)
-def create_category(payload: CategoryCreateSchema) -> CategorySchema:
-    new_category = CategorySchema(id=str(uuid4()), name=payload.name)
-    categories.append(new_category)
-    return new_category
+def create_category(payload: CategoryCreateSchema, db: Session = Depends(get_db)) -> CategorySchema:
+    new_category = CategoryORM(name=payload.name)
+    db.add(new_category)
+    db.commit()
+    return category_orm_to_model(new_category)
 
 @app.patch("/categories/{category_id}")
-def update_category(category_id: str, payload: CategoryUpdateSchema):
-    for category in categories:
-        if category.id == category_id:
-            if payload.name is not None:
-                category.name = payload.name
-            return category
-        else:
-            return {"detail": "Category not found"}, status.HTTP_404_NOT_FOUND
+def update_category(category_id: str, payload: CategoryUpdateSchema, db: Session = Depends(get_db)) -> CategorySchema:
+    category_for_update = db.get(CategoryORM, category_id)
+    if payload.name is not None:
+        category_for_update.name = payload.name
+    else:
+        return {"detail": "Category not found"}, status.HTTP_404_NOT_FOUND
+    db.commit()
+    return category_orm_to_model(category_for_update)
+        
 
 @app.delete("/categories/{category_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_category(category_id: str):
-    for category in categories:
-        if category.id == category_id:
-            categories.remove(category)
-            return {"message": "Category deleted successfully"}
-    return {"detail": "Category not found"}, status.HTTP_404_NOT_FOUND
+def delete_category(category_id: str, db: Session = Depends(get_db)):
+    category_for_delete = db.get(CategoryORM, category_id)
+    db.delete(category_for_delete)
+    db.commit()
         
