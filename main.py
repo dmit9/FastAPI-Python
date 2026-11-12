@@ -91,8 +91,10 @@ def update_task(task_id: str, payload: TaskUpdateSchema, db: Session = Depends(g
     task_for_update = db.get(TaskORM, task_id)
     if payload.title:
         task_for_update.title = payload.title   
-    if payload.completed:
+    if payload.completed :
         task_for_update.completed = payload.completed    
+    if payload.completed == False:
+        task_for_update.completed = payload.completed   
     db.commit()
     return task_for_update
 
