@@ -17,12 +17,13 @@ class TaskUpdateSchema(BaseModel):
 
 
 
-# class CategorySchema(BaseModel):
-#     id: str
-#     name: str
+class CategorySchema(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: str
+    name: str
 
-# class CategoryCreateSchema(BaseModel):
-#     name: str
+class CategoryCreateSchema(BaseModel):
+    name: str
 
-# class CategoryUpdateSchema(BaseModel):
-#     name: str | None = None
+class CategoryUpdateSchema(BaseModel):
+    name: str | None = None

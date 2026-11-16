@@ -14,7 +14,6 @@ class TaskRepository:
     def get_by_id(self, task_id: str) -> TaskORM:
         return self.db.get(TaskORM, task_id)
 
-
     def create(self, title: str) -> TaskORM:
         new_task = TaskORM(title=title, completed=False)
         self.db.add(new_task)
@@ -22,6 +21,3 @@ class TaskRepository:
 
     def delete(self,  TaskORM) -> None:
         self.db.delete(TaskORM)
-
-
-    

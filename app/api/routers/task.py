@@ -1,24 +1,27 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
-from app.api.dependencies import get_task_service
+from app.api.dependencies import get_task_service, get_category_service
 from app.schemas.task import TaskCreateSchema, TaskSchema, TaskUpdateSchema
 from app.services.task import TaskNotFoundError, TaskService
 
-router = APIRouter(prefix="/tasks")
+from app.schemas.category import CategoryCreateSchema, CategorySchema, CategoryUpdateSchema
+from app.services.category import  CategoryNotFoundError, CategoryService
 
-@router.get("")
+router = APIRouter()
+
+@router.get("/tasks")
 def read_tasks(task_service: TaskService = Depends(get_task_service)) -> list[TaskSchema]:
     return task_service.list_tasks()
 
-@router.post("", status_code=status.HTTP_201_CREATED)
+@router.post("/tasks", status_code=status.HTTP_201_CREATED)
 def create_task(
     payload: TaskCreateSchema,
     task_service: TaskService = Depends(get_task_service)
 ) -> TaskSchema:
     return task_service.create_task(task_create=payload)
 
-@router.patch("/{task_id}")
+@router.patch("/tasks/{task_id}")
 def update_task(
     task_id: str,
     payload: TaskUpdateSchema,
@@ -29,6 +32,34 @@ def update_task(
     except TaskNotFoundError:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND)
 
-@router.delete("/{task_id}", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete("/tasks/{task_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_task(task_id: str, task_service: TaskService = Depends(get_task_service)):
     return task_service.delete_task(task_id=task_id)
+
+
+
+@router.get("/categories")
+def read_categories(category_service: CategoryService = Depends(get_category_service)) -> list[CategorySchema]:
+    return category_service.list_categories()
+
+@router.post("/categories", status_code=status.HTTP_201_CREATED)
+def create_category(
+    payload: CategoryCreateSchema,
+    category_service: CategoryService = Depends(get_category_service)
+) -> CategorySchema:
+    return category_service.create_category(category_create=payload)
+
+@router.patch("/categories/{category_id}")
+def update_category(
+    category_id: str,
+    payload: CategoryUpdateSchema,
+    category_service: CategoryService = Depends(get_category_service)
+) -> CategorySchema:
+    try:
+            return category_service.update_category(category_id=category_id, category_update=payload)
+    except CategoryNotFoundError:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND)
+
+@router.delete("/categories/{category_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_category(category_id: str, category_service: CategoryService = Depends(get_category_service)):
+    return category_service.delete_category(category_id=category_id)
